@@ -5,7 +5,7 @@ export async function predictFlood(photo, signal) {
   if (demoMode) return createDemoResult(photo.url);
 
   const body = new FormData();
-  body.append('photo', photo.file);
+  body.append('photo', await shrinkPhoto(photo.file), 'foto.jpg');
 
   let response;
   try {
@@ -31,6 +31,30 @@ export async function predictFlood(photo, signal) {
   }
 
   return result;
+}
+
+// Backend tetap mengecilkan foto ke 1200 px, jadi foto HP (3-8 MB) dikecilkan dulu di browser:
+// upload lebih cepat dan tidak kena batas ukuran request di Vercel.
+const UPLOAD_MAX_SIDE = 1600;
+
+async function shrinkPhoto(file) {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, UPLOAD_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 1.5 * 1024 * 1024) {
+      bitmap.close();
+      return file;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    return blob ?? file;
+  } catch {
+    return file;
+  }
 }
 
 export async function createDemoResult(url, demoPercentage = 35) {
