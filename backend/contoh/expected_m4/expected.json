@@ -5,8 +5,8 @@
    720,
    1280
   ],
-  "flood_percent": 55.5955,
-  "confidence": 0.9533,
+  "flood_percent": 59.2899,
+  "confidence": 0.9551,
   "brightness": 145.657,
   "is_dark": false,
   "warning": ""
@@ -17,8 +17,8 @@
    720,
    1280
   ],
-  "flood_percent": 35.2951,
-  "confidence": 0.9846,
+  "flood_percent": 34.599,
+  "confidence": 0.9769,
   "brightness": 121.933,
   "is_dark": false,
   "warning": ""
@@ -29,11 +29,11 @@
    480,
    854
   ],
-  "flood_percent": 35.342,
-  "confidence": 0.9863,
+  "flood_percent": 36.0694,
+  "confidence": 0.9836,
   "brightness": 102.406,
   "is_dark": true,
-  "warning": "Kondisi gelap terdeteksi, akurasi model diperkirakan lebih rendah (IoU uji malam 0.78 vs siang 0.85)"
+  "warning": "Kondisi gelap terdeteksi, akurasi model diperkirakan lebih rendah (IoU uji malam 0.74 vs siang 0.85)"
  },
  "2023033003_083.jpg": {
   "day_night": "night",
@@ -41,11 +41,11 @@
    1080,
    1920
   ],
-  "flood_percent": 29.0833,
-  "confidence": 0.9251,
+  "flood_percent": 28.9792,
+  "confidence": 0.9134,
   "brightness": 84.882,
   "is_dark": true,
-  "warning": "Kondisi gelap terdeteksi, akurasi model diperkirakan lebih rendah (IoU uji malam 0.78 vs siang 0.85)"
+  "warning": "Kondisi gelap terdeteksi, akurasi model diperkirakan lebih rendah (IoU uji malam 0.74 vs siang 0.85)"
  },
  "2023033001_064.jpg": {
   "day_night": "night",
@@ -53,10 +53,10 @@
    480,
    854
   ],
-  "flood_percent": 28.6736,
-  "confidence": 0.8942,
+  "flood_percent": 43.3385,
+  "confidence": 0.8474,
   "brightness": 37.197,
   "is_dark": true,
-  "warning": "Kondisi gelap terdeteksi, akurasi model diperkirakan lebih rendah (IoU uji malam 0.78 vs siang 0.85)"
+  "warning": "Kondisi gelap terdeteksi, akurasi model diperkirakan lebih rendah (IoU uji malam 0.74 vs siang 0.85)"
  }
 }

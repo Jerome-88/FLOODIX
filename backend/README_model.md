@@ -8,8 +8,9 @@ training sengaja tidak ikut.
 | Path | Isi |
 |---|---|
 | `predict.py` | Satu file berisi model, preprocessing, dan fungsi `predict()`. Tidak bergantung ke repo training. |
-| `model/dinov2-s_frozen_f2_p100_s42_best.pt` | Model utama M4 (DINOv2 ViT-S/14 beku + decoder "sedang"), 100% label, fold 2. Dipilih karena val IoU-nya paling tinggi di antara 3 fold (0,931). |
+| `model/dinov2-s_frozen_f2_p100_s42_neg_best.pt` | Model utama M4 (DINOv2 ViT-S/14 beku + decoder "sedang"), 100% label, fold 2, dilatih ulang dengan tambahan 500 foto jalan kering (lihat bagian *Foto jalan kering* di bawah). |
 | `model/dinov2_small_config.json` | Config arsitektur DINOv2-small. Bobotnya sudah ada di checkpoint, jadi server tidak perlu download dari Hugging Face. |
+| `model_cadangan/dinov2-s_frozen_f2_p100_s42_best.pt` | M4 versi awal tanpa foto jalan kering (val IoU 0,931). Tidak ikut di git; untuk kembali ke model ini, ganti `checkpoint` di `app_spec.json`. |
 | `model_cadangan/unet-r18_imagenet_f2_p100_s42_best.pt` | Cadangan M2 (U-Net ResNet-18 ImageNet), 100% label, fold 2 (val IoU 0,895). Dipakai kalau M4 terlalu lambat di server. |
 | `app_spec.json`, `app_spec_m2.json` | Spesifikasi input/output masing-masing model: ambang 0,5, ambang kecerahan malam, IoU uji siang/malam untuk teks peringatan. |
 | `contoh/input/` | 5 gambar uji asli (2 siang, 3 malam) dari video yang tidak pernah dipakai training model fold 2. |
@@ -78,3 +79,21 @@ langkah preprocessing yang berbeda (urutan kanal RGB/BGR, metode resize, atau no
 
 Model diuji di video banjir Parepare. Di dataset eksternal (Kaggle, foto banjir dari sumber lain) IoU M4 turun ke
 sekitar 0,58, jadi hasil di foto yang sangat berbeda dari video amatir jalanan perlu dibaca dengan hati-hati.
+
+## Foto jalan kering (hard negative)
+
+M4 versi awal menandai jalan kering sebagai genangan: di foto jalan Jakarta yang kering, 78% aspal ditandai tergenang. Penyebabnya dataset Parepare: hampir semua frame berisi banjir (median 45% area tergenang, hanya 2 dari 924 frame tanpa genangan), jadi model belajar "permukaan jalan = genangan". Uji dengan foto grayscale, warna digeser, dan foto diburamkan memberi hasil yang sama, jadi model tidak bergantung pada warna atau tekstur, melainkan pada letak permukaan jalan di foto.
+
+Model sekarang dilatih ulang dengan pengaturan yang sama (hyperparameter, seed 42, fold 2), ditambah 500 foto jalan kering dari Mapillary Vistas v1.2 (validation) bermask kosong. Foto dipilih yang tidak berisi air atau salju dan minimal 15% berisi permukaan jalan atau trotoar. Checkpoint terbaik dipilih dari rata-rata val IoU Parepare dan (1 − persen area salah tandai) di 80 foto kering validasi. Hasil di data uji yang tidak dipakai training:
+
+| | M4 awal | M4 + jalan kering |
+|---|---|---|
+| IoU uji Parepare fold 2 | 0,769 | 0,786 |
+| IoU siang / malam, fold 2 | 0,854 / 0,705 | 0,849 / 0,739 |
+| IoU Kaggle290 | 0,594 | 0,555 |
+| Area salah tandai di 300 foto kering (rata-rata) | 28,9% | 0,02% |
+| Foto kering dengan alarm palsu (≥ 5% area) | 100% | 0% |
+
+Model baru hampir tidak pernah menandai jalan kering, dan IoU di Parepare tidak turun. Biayanya, di Kaggle290 model sedikit lebih hati-hati (IoU turun 0,04). Hasil ini dari satu seed dan satu fold: penurunan alarm palsu jelas, tetapi selisih IoU sekecil 0,01 sampai 0,02 bisa saja kebetulan. Foto jalan kering malam hari belum ada di data training, dan di foto seperti itu model kadang masih menandai 1 sampai 2% area.
+
+Angka di `app_spec.json` (`iou_test_mean`, `iou_day`, `iou_night`) sekarang dari fold 2 saja, bukan rata-rata 3 fold seperti tabel *Performa* di atas.

@@ -1,8 +1,8 @@
 {
- "run_id": "dinov2-s_frozen_f2_p100_s42",
+ "run_id": "dinov2-s_frozen_f2_p100_s42_neg",
  "model": "dinov2-s",
  "init": "frozen",
- "checkpoint": "model/dinov2-s_frozen_f2_p100_s42_best.pt",
+ "checkpoint": "model/dinov2-s_frozen_f2_p100_s42_neg_best.pt",
  "preprocessing": {
   "resize_long_side": 320,
   "letterbox": [
@@ -26,10 +26,10 @@
  "postprocessing": "potong prediksi ke area valid letterbox, resize ke ukuran asli untuk overlay",
  "dark_threshold": 103.29269097222223,
  "dark_feature": "rata-rata kanal V (HSV, 0-255) gambar sisi panjang 320",
- "iou_test_mean": 0.8061111887977049,
- "iou_test_std": 0.03627995378385476,
- "iou_day": 0.8530932385813457,
- "iou_night": 0.7773433719430182,
+ "iou_test_mean": 0.7859138585896,
+ "iou_test_std": null,
+ "iou_day": 0.8487800059332825,
+ "iou_night": 0.7387642480818379,
  "outputs": {
   "mask": "sigmoid >= 0.5",
   "flood_percent": "piksel genangan / piksel valid",
@@ -40,5 +40,14 @@
  },
  "warning_night": "Kondisi gelap terdeteksi, akurasi model diperkirakan lebih rendah",
  "infer_ms_rtx5050": 16.93606799846748,
- "params_total": 22942337
+ "params_total": 22942337,
+ "iou_kaggle290": 0.5554014179766067,
+ "hard_negatives": {
+  "data": "500 foto jalan kering Mapillary Vistas v1.2 validation (mask kosong) ditambahkan ke data train fold 2",
+  "dry_fp_pct": 0.0190899884259259,
+  "dry_false_alarm_pct": 0.0,
+  "dry_test_n": 300,
+  "baseline_run_id": "dinov2-s_frozen_f2_p100_s42",
+  "catatan": "iou_test_mean di sini fold 2 saja (bukan rata-rata 3 fold), satu seed"
+ }
 }

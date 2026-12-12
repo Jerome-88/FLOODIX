@@ -128,11 +128,18 @@ def init_db() -> None:
                 flood_percentage REAL NOT NULL,
                 created_at REAL NOT NULL
                 )""")
+        # kolom tambahan; database lama dimigrasi di tempat
+        have = {r[1] for r in db.execute("PRAGMA table_info(reports)")}
+        if "place_name" not in have:
+            db.execute("ALTER TABLE reports ADD COLUMN place_name TEXT")
+        if "is_demo" not in have:
+            db.execute("ALTER TABLE reports ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
 
-COLUMNS = "id, latitude, longitude, flood_percentage, created_at"
+COLUMNS = "id, latitude, longitude, flood_percentage, created_at, place_name, is_demo"
+MAX_PLACE_NAME = 120
 
 def row_to_report(row) -> dict:
-    rid, lat, lon, pct, created = row
+    rid, lat, lon, pct, created, place, demo = row
     return {
         "id": rid,
         "latitude": lat,
@@ -141,12 +148,15 @@ def row_to_report(row) -> dict:
         "photo_url": f"/api/media/{rid}/photo.jpg",
         "overlay_url": f"/api/media/{rid}/overlay.png",
         "created_at": created,
+        "place_name": place,
+        "is_demo": bool(demo),
     }
 
 class ReportIn(BaseModel):
     analysis_id: str
     latitude: float
     longitude: float
+    place_name: str | None = None
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request, exc):
@@ -177,6 +187,7 @@ def create_report(body: ReportIn):
         if pct <= 0:
             raise HTTPException(400, "Tidak ada genangan terdeteksi, laporan tidak dapat disimpan.")
 
+        place = " ".join((body.place_name or "").split())[:MAX_PLACE_NAME] or None
         report_id = uuid.uuid4().hex
         dst = MEDIA_DIR / report_id
         created = time.time()
@@ -185,15 +196,16 @@ def create_report(body: ReportIn):
             shutil.copy2(src / "photo.jpg", dst / "photo.jpg")
             shutil.copy2(src / "overlay.png", dst / "overlay.png")
             with db:
-                db.execute("INSERT INTO reports VALUES (?, ?, ?, ?, ?, ?)",
-                        (report_id, body.analysis_id, body.latitude, body.longitude, pct, created))
+                db.execute("INSERT INTO reports (id, analysis_id, latitude, longitude, flood_percentage, created_at, "
+                           "place_name, is_demo) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+                           (report_id, body.analysis_id, body.latitude, body.longitude, pct, created, place))
         except (OSError, sqlite3.Error):
             shutil.rmtree(dst, ignore_errors=True)  # buang sisa; analisis tetap utuh, bisa dicoba lagi
             raise HTTPException(500, "Gagal menyimpan laporan, coba lagi.")
 
         shutil.rmtree(src, ignore_errors=True)     # baru dibuang setelah laporan pasti tersimpan
         return JSONResponse(status_code=201,
-                            content=row_to_report((report_id, body.latitude, body.longitude, pct, created)))
+                            content=row_to_report((report_id, body.latitude, body.longitude, pct, created, place, 0)))
 
 @router.get("/reports")
 def list_reports():
@@ -214,7 +226,8 @@ def get_media(report_id: str, filename: str):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model": MODEL_NAME, "loaded": "fp" in state}
+    return {"status": "ok", "model": MODEL_NAME, "loaded": "fp" in state,
+            "run_id": state["fp"].spec.get("run_id") if "fp" in state else None}
 
 
 @router.post("/predict")
