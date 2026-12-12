@@ -44,38 +44,36 @@ Skrip mengirim foto referensi ke API, membandingkan persentase genangan dengan t
 
 ## Sambungkan frontend lokal
 
-Mode demo aktif secara default. Untuk mengetes analisis dari backend, biarkan API berjalan di port `8000`. Dari folder utama repo, jalankan perintah ini di CMD:
+Biarkan API berjalan di port `8000`, lalu dari folder utama repo jalankan `npm run dev`. Vite meneruskan request `/api` ke `http://127.0.0.1:8000`. Frontend memakai backend secara default; mode simulasi hanya aktif dengan `VITE_USE_DEMO=true`.
 
-```cmd
-set "VITE_USE_DEMO=false"
-npm run dev
-```
+## Endpoint laporan
 
-Vite meneruskan request `/api` ke `http://127.0.0.1:8000`. Pilih foto referensi dan lokasi di browser, lalu cocokkan persentase hasil analisis dengan hasil tes API dan periksa apakah overlay mengikuti area yang terdeteksi.
+- `POST /api/predict` juga mengembalikan `analysis_id`. Foto dan overlay disimpan sementara selama 1 jam.
+- `POST /api/reports` menerima `analysis_id`, `latitude`, `longitude`, dan `place_name` (opsional, maksimal 120 karakter). Laporan ditolak kalau koordinat tidak valid (`400`), tidak ada genangan terdeteksi (`400`), atau analisis tidak ditemukan atau kedaluwarsa (`404`). Pengiriman ulang dengan `analysis_id` yang sama mengembalikan laporan yang sudah ada.
+- `GET /api/reports` mengembalikan maksimal 500 laporan terbaru, dengan `Cache-Control: no-store`.
+- `GET /api/media/{id}/photo.jpg` dan `overlay.png` menyajikan foto laporan. Foto disimpan ulang sebagai JPEG sehingga metadata EXIF, termasuk lokasi GPS, terbuang.
 
-## Rencana lanjutan untuk laporan dan pin
-
-Fitur **Tandai genangan** dan pembaruan pin lintas perangkat memerlukan dukungan API berikut. Implementasinya masih dalam rencana.
-
-- Tambahkan `analysis_id` bertipe string pada respons `POST /api/predict`. Backend menyimpan sementara foto dan hasil analisis dengan ID tersebut.
-- `POST /api/reports` menerima `analysis_id`, `latitude`, dan `longitude`. Validasi koordinat, ambil hasil analisis dari server, dan tolak laporan jika persentase genangan `0`. Kembalikan `404` jika ID analisis tidak ditemukan atau sudah kedaluwarsa. Untuk pengiriman ulang dengan ID yang sama, kembalikan laporan yang sudah ada agar pin tidak duplikat.
-- `GET /api/reports` mengembalikan array laporan terbaru lebih dulu, atau `[]` jika belum ada. Gunakan `Cache-Control: no-store`. Frontend mengambil laporan setiap 5 detik selama peta terbuka.
-- Sediakan URL foto dan overlay yang bisa dibuka dari perangkat lain. Simpan laporan dan media yang sudah diterbitkan di penyimpanan persisten.
-
-Contoh objek laporan yang dikembalikan API:
+Contoh objek laporan:
 
 ```json
 {
-  "id": "report-123",
+  "id": "9f3c...",
   "latitude": -6.20201,
   "longitude": 106.78113,
   "flood_percentage": 35.2,
-  "photo_url": "/api/media/report-123/photo.jpg",
-  "overlay_url": "/api/media/report-123/overlay.png"
+  "photo_url": "/api/media/9f3c.../photo.jpg",
+  "overlay_url": "/api/media/9f3c.../overlay.png",
+  "created_at": 1797066890.2,
+  "place_name": "Jalan Kebon Jeruk Raya, Kebon Jeruk",
+  "is_demo": false
 }
 ```
 
-Setelah API laporan siap, uji dengan mengirim laporan dari HP dan membuka peta di laptop. Pastikan pin, foto, dan overlay muncul pada pembaruan berikutnya tanpa refresh manual.
+Laporan dan media tersimpan di `backend/data/` (SQLite `floodix.db` dan folder `media/`). Kolom `place_name` dan `is_demo` ditambahkan otomatis ke database lama saat server mulai.
+
+## Data contoh
+
+`seed_demo.py` mengisi 11 laporan contoh (`is_demo: true`) dari foto di `contoh/demo/`, dianalisis dengan model yang sama seperti `/api/predict`. Jalankan ulang untuk menyegarkan waktunya, atau pakai `--hapus` untuk menghapus semuanya. Server boleh sedang berjalan.
 
 ## Pencarian lokasi
 
@@ -86,3 +84,5 @@ Jika perlu cakupan lebih luas, backend bisa menambahkan `GET /api/geocode` sebag
 ## CORS untuk deployment
 
 Secara default, API mengizinkan origin `http://localhost:5173`. Jika frontend dan backend dihosting terpisah, isi `CORS_ORIGINS` di backend dengan origin frontend, misalnya `https://nama-aplikasi.vercel.app`. Gunakan origin tanpa path.
+
+Di server, arahkan `FLOODIX_DATA_DIR` ke penyimpanan yang tidak terhapus saat deploy ulang. Di sana laporan dan fotonya disimpan.

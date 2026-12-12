@@ -1,4 +1,5 @@
-export const demoMode = import.meta.env.VITE_USE_DEMO !== 'false';
+// Mode simulasi hanya kalau diminta (VITE_USE_DEMO=true); default memakai backend dan model asli.
+export const demoMode = import.meta.env.VITE_USE_DEMO === 'true';
 
 export async function predictFlood(photo, signal) {
   if (demoMode) return createDemoResult(photo.url);

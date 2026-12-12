@@ -65,10 +65,55 @@ async function searchJakarta(words) {
   return withoutMall.length && withoutMall.length < words.length ? matchJakarta(index, withoutMall) : [];
 }
 
+let jakartaRows;
+
+function loadJakartaRows() {
+  if (!jakartaRows) {
+    jakartaRows = fetch(jakartaIndexUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error('Indeks lokasi tidak tersedia.');
+        return response.json();
+      })
+      .catch((cause) => {
+        jakartaRows = null;
+        throw cause;
+      });
+  }
+  return jakartaRows;
+}
+
+let namingIndex;
+
+// Nama untuk titik yang dipilih dengan mengetuk peta: jalan terdekat (<= 250 m) dan daerah terdekat (<= 2 km),
+// dari indeks OpenStreetMap Jakarta. Mengembalikan '' kalau tidak ada yang cukup dekat.
+export async function nameForPoint([latitude, longitude]) {
+  if (!namingIndex) {
+    const rows = await loadJakartaRows();
+    namingIndex = {
+      streets: rows.filter(([name, , , kind]) => kind === 'street' && /^(jalan|gang|jl)\b/i.test(name)),
+      areas: rows.filter(([, , , kind]) => kind === 'area'),
+    };
+  }
+  const scale = Math.cos((latitude * Math.PI) / 180);
+  const nearest = (rows) => {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const row of rows) {
+      const distance = Math.hypot(row[1] - latitude, (row[2] - longitude) * scale) * 111_320;
+      if (distance < bestDistance) [best, bestDistance] = [row, distance];
+    }
+    return [best?.[0], bestDistance];
+  };
+  const [street, streetDistance] = nearest(namingIndex.streets);
+  const [area, areaDistance] = nearest(namingIndex.areas);
+  const parts = [];
+  if (street && streetDistance <= 250) parts.push(street);
+  if (area && areaDistance <= 2000 && area !== street) parts.push(area);
+  return parts.join(', ');
+}
+
 async function loadJakartaIndex() {
-  const response = await fetch(jakartaIndexUrl);
-  if (!response.ok) throw new Error('Indeks lokasi tidak tersedia.');
-  const rows = await response.json();
+  const rows = await loadJakartaRows();
   return [
     ...localPlaces,
     ...rows.map(([name, lat, lng, kind, address]) => ({
