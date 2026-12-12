@@ -61,3 +61,12 @@ Frontend memakai backend dan model asli secara default. Untuk mencoba tampilan t
 
 - [Panduan dan kontrak API backend](backend/README.md)
 - [Sumber data pencarian lokasi](src/data/README.md)
+
+## Versi Streamlit (Streamlit Community Cloud)
+
+`demo_streamlit/streamlit_app.py` adalah Floodix dalam satu aplikasi Streamlit: analisis foto dan peta laporan,
+memakai model dan kode backend yang sama (persentase genangan identik dengan API). Laporan disimpan di memori
+server, jadi hilang saat aplikasi restart; 11 laporan contoh dibuat ulang otomatis.
+
+Deploy di share.streamlit.io: pilih repo ini, main file `demo_streamlit/streamlit_app.py`, dan Python 3.13
+di Advanced settings. Dependensinya dari `demo_streamlit/requirements.txt` (torch versi CPU).

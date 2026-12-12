@@ -1,0 +1,13 @@
+# Untuk Streamlit Community Cloud (CPU saja). Torch versi CPU supaya tidak mengunduh paket CUDA yang besar.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.11.0+cpu
+transformers==5.14.1
+safetensors==0.8.0
+opencv-python-headless==5.0.0.93
+numpy==2.4.4
+# app.py dari backend ikut diimpor (fungsi overlay dan foto), jadi butuh fastapi
+fastapi
+python-multipart
+streamlit
+folium
+streamlit-folium
